@@ -41,11 +41,27 @@ def clean_data(df):
     df = handle_missing_values(df)
     return df
 
+def calculate_movement(df):
+    """
+    Calculates day-over-day change and percenatge chnange for each numeric metric.
+    """
+    df = df.sort_values("Date").reset_index(drop=True)
+
+    numeric_cols = df.select_dtypes(include="number").columns
+
+    for col in numeric_cols:
+        df[f"{col}_change"] = df[col].diff()
+        df[f"{col}_pct_change"] = df[col].pct_change() * 100
+
+    return df
+
+
 if __name__ == "__main__":
     df = load_data("../data/business_metrics.xlsx")
     print("Raw shape:", df.shape)
-    print(df.head())
 
     df = clean_data(df)
     print("Cleaned shape:", df.shape)
-    print(df.head())
+
+    df = calculate_movement(df)
+    print(df[["Date", "Revenue", "Revenue_change", "Revenue_pct_change"]].head(10))
