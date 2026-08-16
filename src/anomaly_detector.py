@@ -13,19 +13,24 @@ def calculate_baseline(df, window = 7):
 
     return df
 
-def flag_anomalies(df, threshold_pct=20):
+def flag_anomalies(df, default_threshold=20, custom_thresholds={"Refunds": 50}):
     """
-    Flags a metric as anomlaies if it deviates from its baseline by more than threshold_pct percent.
+    Flags a metric as anomlaies if it deviates from its baseline by more than threshold_pct percent. Different metrics can have different thresholds via custom_thresholds.
     """
-    numeric_cols = [col for col in df.columns if col.endswith("_baseline")]
+    if custom_thresholds is None:
+        custom_thresholds = {}
 
-    for baseline_col in numeric_cols:
+    baseline_cols = [col for col in df.columns if col.endswith("_baseline")]
+
+    for baseline_col in baseline_cols:
         original_col = baseline_col.replace("_baseline", "")
         deviation_col = f"{original_col}_deviation_pct"
         flag_col = f"{original_col}_is_anomaly"
 
+        threshold = custom_thresholds.get(original_col, default_threshold)
+
         df[deviation_col] = ((df[original_col] - df[baseline_col]) / df[baseline_col]) * 100
-        df[flag_col] = df[deviation_col].abs() > threshold_pct
+        df[flag_col] = df[deviation_col].abs() > threshold
 
     return df
 
