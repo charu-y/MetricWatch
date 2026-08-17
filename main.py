@@ -1,5 +1,6 @@
 import sys
 sys.path.append("src")
+from alert_sender import send_alert_email
 
 from data_reader import load_data, clean_data, calculate_movement
 from anomaly_detector import calculate_baseline, flag_anomalies
@@ -36,3 +37,14 @@ if __name__ == "__main__":
 
     for date, summary in anomalies:
         print(f"{date}: {summary}")
+
+    if anomalies:
+        body_line = []
+        for date, summary in anomalies:
+            line = f"{date}: {summary}"
+            body_line.append(line)
+
+        email_body = "\n" .join(body_line)
+        subject = f"MetricWatch Alert: {len(anomalies)} anomalies detected"
+
+        send_alert_email(subject, email_body)
