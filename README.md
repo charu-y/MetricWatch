@@ -41,6 +41,13 @@ Days with anomalies: 13
 
 The same content is also delivered directly to the inbox as a single combined email alert.
 
+## Validation
+
+The detector was validated two ways:
+
+- **Synthetic data (primary test):** built with known, deliberately planted anomalies (e.g. a specific revenue crash on a specific date), so correctness could be checked directly — did the pipeline catch exactly the anomalies that were planted, without false positives on normal days?
+- **Real-world data (exploratory):** a real Kaggle e-commerce transactions dataset ([Global E-Commerce Sales Dataset, 2021–2024](https://www.kaggle.com/datasets/abdelfattahibrahim/global-e-commerce-sales-dataset-20212024)) was aggregated into a weekly Revenue/Orders/Cost/Refunds time series (`scripts/transform_real_data.py`) and run through the same pipeline. This surfaced a genuine limitation: with a fixed percentage threshold, the detector over-flagged on this lower-volume, high-variance dataset, since week-to-week swings of 50-100% turned out to be normal at that order volume rather than anomalous. This is a real, useful finding — fixed-threshold detection needs to be tuned (or made adaptive) to the actual scale and variance of the data it's watching, not applied as a one-size-fits-all rule.
+
 ## Setup
 
 1. Clone the repo and install dependencies:
@@ -69,6 +76,8 @@ MetricWatch/
 │   ├── anomaly_detector.py # rolling baseline + threshold flagging
 │   ├── summarizer.py      # plain-English summary generation
 │   └── alert_sender.py    # Gmail SMTP email alerting
+├── scripts/
+│   └── transform_real_data.py # aggregates real transaction data for validation
 ├── main.py                # orchestrates the full pipeline
 ├── requirements.txt
 └── .env                   # local secrets (not committed)
@@ -76,6 +85,7 @@ MetricWatch/
 
 ## Future Improvements
 
+- Replace fixed percentage thresholds with adaptive/statistical thresholds (e.g. based on standard deviation) so sensitivity scales to each metric's natural variance — motivated directly by the real-data validation above
 - Replace the rule-based summarizer with an LLM-generated summary for more natural, context-aware alert text
 - Support multiple recipients / Slack as an alternate alert channel
 - Add a scheduler (e.g. cron or GitHub Actions) to run the pipeline automatically on a daily cadence
